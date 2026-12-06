@@ -32,6 +32,26 @@ p{line-height:1.65;color:var(--muted)}
 .hidden{display:none!important}
 a{color:var(--pink)}
 @media(max-width:520px){.wrap{padding:24px 0}.panel{padding:18px}h1{font-size:29px}}
+
+/* PALAK GLAM STUDIO — shared premium popup system */
+.pgs-modal-backdrop{position:fixed;inset:0;z-index:9998;display:grid;place-items:center;padding:18px;background:#32192380;backdrop-filter:blur(7px);opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s}
+.pgs-modal-backdrop.is-open{opacity:1;visibility:visible}
+.pgs-modal{width:min(430px,100%);background:linear-gradient(155deg,#fff 0%,#fff8fa 100%);border:1px solid #f0d4de;border-radius:24px;padding:27px;box-shadow:0 24px 80px #32192345;transform:translateY(12px) scale(.98);transition:transform .22s}
+.pgs-modal-backdrop.is-open .pgs-modal{transform:translateY(0) scale(1)}
+.pgs-modal-mark{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;margin-bottom:14px;background:linear-gradient(135deg,#f8e5eb,#f4d4df);color:#a94f6c;font-size:23px}
+.pgs-modal h3{margin:0 0 8px;color:#542b3a;font:600 24px "Playfair Display",serif}
+.pgs-modal p{margin:0;color:#806b72;font-size:14px;line-height:1.65}
+.pgs-modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:23px;flex-wrap:wrap}
+.pgs-modal-btn{border:0;border-radius:30px;padding:11px 19px;font:700 13px "DM Sans",sans-serif;cursor:pointer}
+.pgs-modal-btn.cancel{background:#f8e9ee;color:#542b3a}.pgs-modal-btn.primary{background:#c66b86;color:white;box-shadow:0 7px 18px #c66b8630}.pgs-modal-btn.danger{background:#a94355;color:white}
+.pgs-toast{position:fixed;z-index:10000;left:50%;bottom:24px;transform:translate(-50%,18px);width:max-content;max-width:calc(100% - 32px);padding:13px 18px;border:1px solid #edcbd6;border-radius:16px;background:#fff;color:#542b3a;box-shadow:0 12px 34px #542b3a25;font:600 13px "DM Sans",sans-serif;opacity:0;visibility:hidden;transition:.22s}
+.pgs-toast.is-visible{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.pgs-select{position:relative;width:100%}.pgs-select-trigger{width:100%;min-height:47px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #e8cbd5;border-radius:12px;background:linear-gradient(135deg,#fff,#fff7f9);color:#542b3a;text-align:left;font:14px "DM Sans",sans-serif;cursor:pointer}
+.pgs-select-trigger:focus-visible{outline:3px solid #c66b8640;border-color:#c66b86}.pgs-select-menu{position:absolute;z-index:60;top:calc(100% + 7px);left:0;right:0;max-height:250px;overflow:auto;padding:6px;border:1px solid #f0dce3;border-radius:15px;background:#fff;box-shadow:0 16px 38px #542b3a24}
+.pgs-select-menu[hidden]{display:none}.pgs-select-option{width:100%;display:block;padding:11px 12px;border:0;border-radius:10px;background:#fff;text-align:left;color:#542b3a;font:13px "DM Sans",sans-serif;cursor:pointer}.pgs-select-option:hover,.pgs-select-option[aria-selected="true"]{background:#fff0f4;color:#a94f6c}
+.pgs-select-native{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+@media(max-width:480px){.pgs-modal{padding:23px;border-radius:21px}.pgs-modal h3{font-size:22px}.pgs-modal-actions>*{flex:1}}
+
 </style>
 </head>
 <body>
@@ -80,6 +100,14 @@ a{color:var(--pink)}
 Admin access is enforced by Supabase Authentication and database Row Level Security. Never share your password or secret keys.
 </footer>
 </main>
+
+
+<div class="pgs-modal-backdrop" id="pgsModalBackdrop" aria-hidden="true">
+ <section class="pgs-modal" role="dialog" aria-modal="true" aria-labelledby="pgsModalTitle" aria-describedby="pgsModalMessage">
+  <div class="pgs-modal-mark" id="pgsModalMark">✦</div><h3 id="pgsModalTitle">Are you sure?</h3><p id="pgsModalMessage"></p>
+  <div class="pgs-modal-actions"><button class="pgs-modal-btn cancel" id="pgsModalCancel" type="button">Cancel</button><button class="pgs-modal-btn primary" id="pgsModalAccept" type="button">Continue</button></div>
+ </section>
+</div><div class="pgs-toast" id="pgsToast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -292,15 +320,13 @@ return;
 adminStatus.textContent=status==='approved'
 ?'Review approved and published.'
 :'Review rejected.';
+window.pgsToast(status==='approved'?'Review approved and published.':'Review rejected.');
 
 await Promise.all([loadPending(),loadPublished()]);
 }
 
 async function deleteReview(id,button){
-const confirmed=window.confirm(
-'Are you sure you want to permanently delete this review? This cannot be undone.'
-);
-
+const confirmed=await window.pgsConfirm({title:'Delete this review?',message:'This review will be permanently removed from the website. This action cannot be undone.',icon:'✕',confirmText:'Delete Review',danger:true});
 if(!confirmed)return;
 
 button.disabled=true;
@@ -326,6 +352,7 @@ return;
 }
 
 publishedStatus.textContent='Review permanently deleted.';
+window.pgsToast('Review deleted successfully.');
 await loadPublished();
 }
 
@@ -335,5 +362,29 @@ db.auth.onAuthStateChange((_event,session)=>{
 handleSession(session);
 });
 </script>
+
+<script>
+(function(){
+ const backdrop=document.getElementById('pgsModalBackdrop'),title=document.getElementById('pgsModalTitle'),message=document.getElementById('pgsModalMessage'),mark=document.getElementById('pgsModalMark'),cancel=document.getElementById('pgsModalCancel'),accept=document.getElementById('pgsModalAccept'),toast=document.getElementById('pgsToast');
+ if(!backdrop)return;
+ let resolveModal=null;
+ function closeModal(result){backdrop.classList.remove('is-open');backdrop.setAttribute('aria-hidden','true');if(resolveModal){resolveModal(result);resolveModal=null;}}
+ window.pgsConfirm=function(opts={}){title.textContent=opts.title||'Please confirm';message.textContent=opts.message||'Are you sure you want to continue?';mark.textContent=opts.icon||'✦';cancel.textContent=opts.cancelText||'Cancel';accept.textContent=opts.confirmText||'Continue';accept.className='pgs-modal-btn '+(opts.danger?'danger':'primary');backdrop.classList.add('is-open');backdrop.setAttribute('aria-hidden','false');accept.focus();return new Promise(resolve=>{resolveModal=resolve;});};
+ window.pgsToast=function(text){toast.textContent=text;toast.classList.add('is-visible');clearTimeout(window.__pgsToastTimer);window.__pgsToastTimer=setTimeout(()=>toast.classList.remove('is-visible'),2800);};
+ cancel.addEventListener('click',()=>closeModal(false));accept.addEventListener('click',()=>closeModal(true));backdrop.addEventListener('click',e=>{if(e.target===backdrop)closeModal(false);});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&backdrop.classList.contains('is-open'))closeModal(false);});
+ document.querySelectorAll('select:not(#reviewRating)').forEach((select,index)=>{
+  if(select.dataset.pgsReady)return;select.dataset.pgsReady='1';select.classList.add('pgs-select-native');
+  const wrap=document.createElement('div');wrap.className='pgs-select';select.parentNode.insertBefore(wrap,select);wrap.appendChild(select);
+  const trigger=document.createElement('button');trigger.type='button';trigger.className='pgs-select-trigger';trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');
+  const label=document.createElement('span'),arrow=document.createElement('span');arrow.textContent='⌄';arrow.style.color='#c66b86';label.textContent=select.options[select.selectedIndex]?.text||'Select an option';trigger.append(label,arrow);wrap.appendChild(trigger);
+  const menu=document.createElement('div');menu.className='pgs-select-menu';menu.hidden=true;menu.setAttribute('role','listbox');wrap.appendChild(menu);
+  Array.from(select.options).forEach((opt,i)=>{const b=document.createElement('button');b.type='button';b.className='pgs-select-option';b.textContent=opt.text;b.disabled=opt.disabled;b.setAttribute('role','option');b.setAttribute('aria-selected',String(i===select.selectedIndex));b.addEventListener('click',()=>{select.selectedIndex=i;label.textContent=opt.text;menu.querySelectorAll('button').forEach((x,j)=>x.setAttribute('aria-selected',String(j===i)));menu.hidden=true;trigger.setAttribute('aria-expanded','false');select.dispatchEvent(new Event('input',{bubbles:true}));select.dispatchEvent(new Event('change',{bubbles:true}));});menu.appendChild(b);});
+  trigger.addEventListener('click',()=>{const open=menu.hidden;document.querySelectorAll('.pgs-select-menu').forEach(m=>m.hidden=true);document.querySelectorAll('.pgs-select-trigger').forEach(t=>t.setAttribute('aria-expanded','false'));menu.hidden=!open;trigger.setAttribute('aria-expanded',String(open));});
+  select.addEventListener('change',()=>{label.textContent=select.options[select.selectedIndex]?.text||'Select an option';});
+  document.addEventListener('click',e=>{if(!wrap.contains(e.target)){menu.hidden=true;trigger.setAttribute('aria-expanded','false');}});
+ });
+})();
+</script>
+
 </body>
 </html>
