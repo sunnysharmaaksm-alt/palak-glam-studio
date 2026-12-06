@@ -43,7 +43,25 @@
     .review-form{max-width:680px;margin:24px auto 0;display:grid;gap:12px;text-align:left;background:#fff;padding:22px;border:1px solid var(--line);border-radius:16px}
     .review-form label{font-size:12px;font-weight:700;color:var(--deep)}
     .review-form input,.review-form select,.review-form textarea{width:100%;border:1px solid #e8cbd5;border-radius:10px;padding:12px;font:14px "DM Sans",sans-serif;background:#fffdfd;color:var(--ink)}
-    .review-form textarea{min-height:95px;resize:vertical}.review-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:28px;text-align:left}
+    .review-form textarea{min-height:95px;resize:vertical}
+    /* Custom luxury rating picker */
+    .rating-field{display:grid;gap:8px;position:relative}
+    .rating-field>label{font-size:12px;font-weight:700;color:var(--deep)}
+    .rating-picker{position:relative}
+    .rating-trigger{width:100%;min-height:49px;display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #e8cbd5;border-radius:12px;background:linear-gradient(135deg,#fff,#fff7f9);color:var(--deep);font:600 14px "DM Sans",sans-serif;text-align:left;cursor:pointer;box-shadow:0 4px 14px #6d34440a;transition:.2s}
+    .rating-trigger:hover,.rating-trigger[aria-expanded="true"]{border-color:var(--pink);box-shadow:0 5px 18px #c66b8620}
+    .rating-trigger-stars{color:#c88a43;font-size:19px;letter-spacing:2px;white-space:nowrap}
+    .rating-chevron{margin-left:auto;color:var(--pink);font-size:20px}
+    .rating-options{position:absolute;z-index:15;top:calc(100% + 8px);left:0;right:0;padding:7px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 42px #542b3a26;animation:ratingIn .18s ease-out;max-height:290px;overflow:auto}
+    .rating-options[hidden]{display:none}
+    .rating-option{width:100%;display:grid;grid-template-columns:105px 1fr;grid-template-rows:auto auto;gap:2px 10px;padding:11px 12px;border:0;border-radius:11px;background:#fff;text-align:left;cursor:pointer;color:var(--deep)}
+    .rating-option:hover,.rating-option:focus{background:#fff2f6;outline:none}
+    .rating-option>span{grid-row:1/3;color:#c88a43;font-size:17px;letter-spacing:1px;align-self:center}
+    .rating-option strong{font-size:13px}.rating-option small{font-size:10px;color:var(--muted)}
+    .rating-native{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+    @keyframes ratingIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:420px){.rating-options{max-height:260px}.rating-option{padding:10px}}
+.review-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:28px;text-align:left}
     .review-item{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px}.review-item .review-stars{color:#c88a43;letter-spacing:2px}.review-item h4{margin:8px 0 4px;color:var(--deep);font-family:"Playfair Display",serif;font-size:18px}.review-item p{margin:0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.review-date{font-size:10px;color:#9b818a;margin-top:10px}.review-status{font-size:12px;color:var(--muted);min-height:18px}.hp-field{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
     @media(max-width:850px){.navlinks{gap:12px;font-size:12px}.navlinks .optional{display:none}.hero-grid{gap:28px}.hero-photo{height:440px}.gallery{grid-template-columns:repeat(3,1fr)}.ba-grid{grid-template-columns:1fr 1fr}}
     @media(max-width:650px){nav{min-height:66px}.brand{font-size:16px;letter-spacing:.7px}.navlinks{gap:10px}.navlinks a{font-size:11px}.navlinks a:nth-child(2){display:none}nav>.btn{padding:10px 14px;font-size:12px}.hero{padding:48px 0}.hero-grid,.about-grid{grid-template-columns:1fr;gap:28px}.hero-photo{height:390px;max-width:440px;margin:auto;width:100%}section{padding:58px 0}.trustgrid strong{font-size:15px}.trustgrid span{font-size:10px}.services{grid-template-columns:1fr}.gallery{grid-template-columns:repeat(2,1fr);gap:10px}.photo,.photo img{min-height:220px}.booking-card{padding:22px}.booking-form{grid-template-columns:1fr}.field.full{grid-column:auto}.ba-grid{grid-template-columns:1fr}.ba-side,.ba-side img{height:220px}.insta-grid{grid-template-columns:repeat(2,1fr)}.about-card{padding:27px}.area-box{padding:25px}.contact h2{font-size:34px}}
@@ -116,7 +134,21 @@
     <div class="review-panel"><div class="stars">★★★★★</div><h3>Your Experience Matters</h3><p>Your feedback helps future clients choose with confidence. Every review is checked before it appears on this website.</p>
       <form class="review-form" id="reviewForm">
         <div><label for="reviewName">Your Name *</label><input id="reviewName" maxlength="60" minlength="2" required placeholder="Enter your name"></div>
-        <div><label for="reviewRating">Your Rating *</label><select id="reviewRating" required><option value="">Choose a rating</option><option value="5">★★★★★ — Excellent</option><option value="4">★★★★ — Very good</option><option value="3">★★★ — Good</option><option value="2">★★ — Fair</option><option value="1">★ — Poor</option></select></div>
+        <div class="rating-field"><label id="ratingLabel">Your Rating *</label>
+        <div class="rating-picker" id="ratingPicker">
+          <button type="button" class="rating-trigger" id="ratingTrigger" aria-haspopup="listbox" aria-expanded="false">
+            <span class="rating-trigger-stars">☆☆☆☆☆</span><span id="ratingTriggerText">Choose your rating</span><span class="rating-chevron">⌄</span>
+          </button>
+          <div class="rating-options" id="ratingOptions" role="listbox" aria-labelledby="ratingLabel" hidden>
+            <button type="button" class="rating-option" data-rating="5" role="option"><span>★★★★★</span><strong>Excellent</strong><small>Absolutely loved it</small></button>
+            <button type="button" class="rating-option" data-rating="4" role="option"><span>★★★★☆</span><strong>Very good</strong><small>A lovely experience</small></button>
+            <button type="button" class="rating-option" data-rating="3" role="option"><span>★★★☆☆</span><strong>Good</strong><small>Happy with the service</small></button>
+            <button type="button" class="rating-option" data-rating="2" role="option"><span>★★☆☆☆</span><strong>Fair</strong><small>Could be better</small></button>
+            <button type="button" class="rating-option" data-rating="1" role="option"><span>★☆☆☆☆</span><strong>Poor</strong><small>Not as expected</small></button>
+          </div>
+        </div>
+        <select id="reviewRating" required aria-label="Your Rating" class="rating-native"><option value="">Choose a rating</option><option value="5">Excellent</option><option value="4">Very good</option><option value="3">Good</option><option value="2">Fair</option><option value="1">Poor</option></select>
+      </div>
         <div><label for="reviewText">Your Review *</label><textarea id="reviewText" minlength="8" maxlength="800" required placeholder="Tell us about your experience (8–800 characters)"></textarea></div>
         <div class="hp-field" aria-hidden="true"><label for="reviewWebsite">Leave this field empty</label><input id="reviewWebsite" tabindex="-1" autocomplete="off"></div>
         <button class="btn" type="submit" id="reviewSubmit">Submit Review</button>
@@ -172,6 +204,27 @@
   const SUPABASE_URL = 'https://qbhjfmlermgyorsonjvb.supabase.co';
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_HrceTmg5k3IOpH4dlY3P6w_cu-HU8n5';
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+  // Custom star-rating dropdown; keeps the original required select value for form validation.
+  const ratingSelect=document.getElementById('reviewRating');
+  const ratingTrigger=document.getElementById('ratingTrigger');
+  const ratingOptions=document.getElementById('ratingOptions');
+  const ratingTriggerText=document.getElementById('ratingTriggerText');
+  const ratingTriggerStars=ratingTrigger.querySelector('.rating-trigger-stars');
+  function closeRatingOptions(){ratingOptions.hidden=true;ratingTrigger.setAttribute('aria-expanded','false');}
+  ratingTrigger.addEventListener('click',()=>{const opening=ratingOptions.hidden;ratingOptions.hidden=!opening;ratingTrigger.setAttribute('aria-expanded',String(opening));});
+  document.querySelectorAll('.rating-option').forEach(option=>option.addEventListener('click',()=>{
+    const value=option.dataset.rating;
+    ratingSelect.value=value;
+    ratingTriggerStars.textContent='★'.repeat(Number(value))+'☆'.repeat(5-Number(value));
+    ratingTriggerText.textContent=option.querySelector('strong').textContent;
+    document.querySelectorAll('.rating-option').forEach(item=>item.setAttribute('aria-selected',String(item===option)));
+    closeRatingOptions();
+  }));
+  document.addEventListener('click',event=>{if(!event.target.closest('#ratingPicker'))closeRatingOptions();});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape')closeRatingOptions();});
+  document.getElementById('reviewForm').addEventListener('reset',()=>{ratingSelect.value='';ratingTriggerStars.textContent='☆☆☆☆☆';ratingTriggerText.textContent='Choose your rating';closeRatingOptions();});
+
   const reviewList = document.getElementById('approvedReviews');
   const reviewStatus = document.getElementById('reviewStatus');
   const escapeText = (value) => String(value ?? '');
